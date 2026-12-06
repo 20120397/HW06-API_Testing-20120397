@@ -1,0 +1,52 @@
+# API 2 — `POST /api/checkout`
+
+- **Pool:** Pool B — Shopping Cart and Checkout
+- **Feature:** FR-08: Thanh toán (Checkout)
+- **Số test case sinh ban đầu:** 37
+
+## Bước 1: Sinh test case theo 4 kỹ thuật kiểm thử
+
+1. **Domain Partitions & BVA:** Phân hoạch lớp tương đương và giá trị biên cho từng tham số đầu vào.
+2. **State Transitions:** Kiểm tra chuyển đổi trạng thái hợp lệ và bất hợp lệ theo vòng đời nghiệp vụ.
+3. **Security (`SEC-01`–`SEC-07`):** Xác thực JWT, phân quyền, SQL Injection, XSS.
+4. **Schema & Protocol Validation:** Cấu trúc JSON, `Content-Type`, cú pháp JSON, HTTP method.
+
+| ID | Nhóm kỹ thuật | Tiêu đề | Điều kiện trước | Payload / Request | Kỳ vọng (Status) | Hành vi kỳ vọng |
+| :--- | :--- | :--- | :--- | :--- | :---: | :--- |
+| `TC-API2-001` | EP (Valid) | Checkout hợp lệ với total_amount dương và shipping_address đầy đủ | Đã đăng nhập với user_token và có sản phẩm trong giỏ hàng | <code>{"total_amount":6000000,"shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `200` | Đặt hàng thành công, trả về orderId |
+| `TC-API2-002` | BVA (total_amount) | total_amount = 1 (AI coi là biên dương nhỏ nhất hợp lệ) | Đã đăng nhập với user_token | <code>{"total_amount":1,"shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `200` | Chấp nhận số tiền tối thiểu là 1 |
+| `TC-API2-003` | BVA (total_amount) | total_amount = 0 | Đã đăng nhập với user_token | <code>{"total_amount":0,"shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `400` | Từ chối đơn hàng có tổng tiền bằng 0 |
+| `TC-API2-004` | BVA (total_amount) | total_amount = -1 (biên âm sát 0) | Đã đăng nhập với user_token | <code>{"total_amount":-1,"shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `400` | Từ chối tổng tiền âm |
+| `TC-API2-005` | EP (total_amount Invalid) | total_amount là số âm lớn (-500000) | Đã đăng nhập với user_token | <code>{"total_amount":-500000,"shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `400` | Từ chối đơn hàng số tiền âm |
+| `TC-API2-006` | EP (total_amount Invalid) | total_amount là số thực thập phân (199.99) | Đã đăng nhập với user_token | <code>{"total_amount":199.99,"shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `400` | Từ chối số thập phân cho tiền VNĐ hoặc xử lý làm tròn |
+| `TC-API2-007` | EP (total_amount Invalid) | total_amount là chuỗi không phải số ("abc") | Đã đăng nhập với user_token | <code>{"total_amount":"abc","shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `400` | Từ chối kiểu chuỗi sai cho total_amount |
+| `TC-API2-008` | EP (total_amount Invalid) | total_amount là null hoặc thiếu trường total_amount | Đã đăng nhập với user_token | <code>{"total_amount":null,"shipping_address":"123 Le Loi, Q1, TP.HCM"}</code> | `400` | Từ chối khi total_amount là null |
+| `TC-API2-009` | BVA (shipping_address) | shipping_address có độ dài tối thiểu 1 ký tự ("A") | Đã đăng nhập với user_token | <code>{"total_amount":200000,"shipping_address":"A"}</code> | `200 or 400` | Kiểm tra biên tối thiểu cho địa chỉ |
+| `TC-API2-010` | EP (shipping_address) | shipping_address là chuỗi rỗng "" | Đã đăng nhập với user_token | <code>{"total_amount":200000,"shipping_address":""}</code> | `400` | Từ chối địa chỉ giao hàng rỗng |
+| `TC-API2-011` | EP (shipping_address) | shipping_address chỉ chứa khoảng trắng "   " | Đã đăng nhập với user_token | <code>{"total_amount":200000,"shipping_address":"   "}</code> | `400` | Từ chối địa chỉ chỉ gồm khoảng trắng |
+| `TC-API2-012` | EP (shipping_address) | shipping_address là null | Đã đăng nhập với user_token | <code>{"total_amount":200000,"shipping_address":null}</code> | `400` | Từ chối khi thiếu địa chỉ giao hàng |
+| `TC-API2-013` | EP (shipping_address) | Thiếu trường shipping_address trong body | Đã đăng nhập với user_token | <code>{"total_amount":200000}</code> | `400` | Từ chối khi thiếu trường shipping_address |
+| `TC-API2-014` | BVA (shipping_address) | shipping_address rất dài (1000 ký tự) | Đã đăng nhập với user_token | <code>{"total_amount":200000,"shipping_address":"S×1000"}</code> | `400` | Từ chối địa chỉ vượt ngưỡng tối đa |
+| `TC-API2-015` | EP (Body) | Gửi body JSON rỗng {} | Đã đăng nhập với user_token | <code>{}</code> | `400` | Từ chối body rỗng |
+| `TC-API2-016` | State Transition | Thêm 1 sản phẩm vào giỏ -> Checkout thành công -> Sinh đơn hàng mới | Đã đăng nhập với user_token | <code>{"total_amount":4000000,"shipping_address":"227 Nguyen Van Cu, Q5, TP.HCM"}</code> | `200` | Tạo đơn hàng thành công |
+| `TC-API2-017` | State Transition | Thêm nhiều sản phẩm vào giỏ -> Checkout đúng tổng tiền cộng dồn | Đã đăng nhập với user_token | <code>{"total_amount":14000000,"shipping_address":"227 Nguyen Van Cu, Q5, TP.HCM"}</code> | `200` | Checkout thành công đơn nhiều sản phẩm |
+| `TC-API2-018` | State Transition | Hai lần checkout hợp lệ liên tiếp tạo 2 orderId tăng dần | Đã đăng nhập với user_token, có setup giỏ hàng | <code>{"total_amount":4000000,"shipping_address":"100 Le Loi, Q1"}</code> | `200` | orderId mới lớn hơn orderId trước đó |
+| `TC-API2-019` | State Transition | Đơn hàng mới tạo phải xuất hiện trong GET /api/orders/my-orders ở trạng thái pending | Đã đăng nhập với user_token | <code>{"total_amount":4000000,"shipping_address":"55 Vo Thi Sau, Q3"}</code> | `200` | Đơn hàng có trạng thái ban đầu pending |
+| `TC-API2-020` | State Transition | Chưa đăng nhập -> Đăng nhập -> Checkout thành công | Tài khoản user2 mới đăng nhập lấy token | <code>{"total_amount":4000000,"shipping_address":"12 Tran Hung Dao, Q1"}</code> | `200` | Người dùng mới đăng nhập checkout được ngay |
+| `TC-API2-021` | State Transition | Đơn hàng mới tạo ở trạng thái pending có thể chuyển sang canceled bởi user | Đã có created_order_id ở trạng thái pending | <code>{}</code> | `200` | Hủy thành công đơn hàng vừa checkout |
+| `TC-API2-022` | State Transition | Checkout đơn hàng mới sau khi hủy đơn trước đó | Đơn trước đã canceled, thêm lại sản phẩm vào giỏ | <code>{"total_amount":4000000,"shipping_address":"88 Cach Mang Thang 8, Q3"}</code> | `200` | Tạo đơn mới thành công bình thường |
+| `TC-API2-023` | State Transition | Checkout với số lượng lớn nhưng total_amount khớp giỏ hàng | Đã đăng nhập với user_token | <code>{"total_amount":20000000,"shipping_address":"99 Dien Bien Phu, Binh Thanh"}</code> | `200` | Checkout thành công giá trị 20,000,000 |
+| `TC-API2-024` | Security (SEC-02) | Checkout không truyền header Authorization | Không có token | <code>{"total_amount":200000,"shipping_address":"123 Le Loi"}</code> | `401` | Từ chối truy cập chưa xác thực |
+| `TC-API2-025` | Security (SEC-02) | Header Authorization thiếu prefix Bearer | Có user_token hợp lệ | <code>{"total_amount":200000,"shipping_address":"123 Le Loi"}</code> | `401` | Từ chối token sai định dạng header |
+| `TC-API2-026` | Security (SEC-02) | Truyền JWT token giả mạo / sai chữ ký | Không yêu cầu | <code>{"total_amount":200000,"shipping_address":"123 Le Loi"}</code> | `401` | Từ chối token giả mạo (401) |
+| `TC-API2-027` | Security (SEC-02) | Header Authorization chỉ có 'Bearer ' và khoảng trắng | Không yêu cầu | <code>{"total_amount":200000,"shipping_address":"123 Le Loi"}</code> | `401` | Từ chối token rỗng |
+| `TC-API2-028` | Security (SEC-05) | SQL Injection trong shipping_address ('; DROP TABLE orders; --) | Đã đăng nhập với user_token | <code>{"total_amount":4000000,"shipping_address":"'; DROP TABLE orders; --"}</code> | `200 or 400` | Bảng orders nguyên vẹn, không lỗi 500 |
+| `TC-API2-029` | Security (SEC-05) | SQL Injection trong total_amount ("100 OR 1=1") | Đã đăng nhập với user_token | <code>{"total_amount":"100 OR 1=1","shipping_address":"123 Le Loi"}</code> | `400` | Từ chối kiểu dữ liệu không phải số |
+| `TC-API2-030` | Security (SEC-04) | Stored XSS <script>alert(1)</script> trong shipping_address | Đã đăng nhập với user_token | <code>{"total_amount":4000000,"shipping_address":"<script>alert('xss')</script>"}</code> | `400` | Chặn hoặc escape chuỗi <script> |
+| `TC-API2-031` | Security (SEC-04) | Stored XSS <img src=x onerror=alert(1)> trong shipping_address | Đã đăng nhập với user_token | <code>{"total_amount":4000000,"shipping_address":"<img src=x onerror=alert(1)>"}</code> | `400` | Chặn hoặc escape thẻ img/onerror |
+| `TC-API2-032` | Schema | Kiểm tra header Content-Type của response là application/json | Đã đăng nhập với user_token | <code>{"total_amount":4000000,"shipping_address":"123 Le Loi"}</code> | `200` | Header Content-Type là application/json |
+| `TC-API2-033` | Schema | Kiểm tra JSON Schema phản hồi khi checkout thành công | Đã đăng nhập với user_token | <code>{"total_amount":4000000,"shipping_address":"123 Le Loi"}</code> | `201` | Trả về 201 Created với object order {id, user_id, status, total_amount} |
+| `TC-API2-034` | Schema | Kiểm tra JSON Schema lỗi khi chưa xác thực | Không truyền token | <code>{"total_amount":200000,"shipping_address":"123 Le Loi"}</code> | `401` | Body JSON có trường error kiểu string |
+| `TC-API2-035` | Protocol | Gửi JSON sai cú pháp (Malformed JSON) | Đã đăng nhập với user_token | <code>{"total_amount": 200000, </code> | `400` | Trả về 400 Bad Request |
+| `TC-API2-036` | Protocol | Gửi body dạng text/plain thay vì application/json | Đã đăng nhập với user_token | <code>total_amount=200000</code> | `400 or 415` | Từ chối Content-Type không hỗ trợ |
+| `TC-API2-037` | Protocol | Gọi sai HTTP method GET /api/checkout | Đã đăng nhập với user_token | (empty) | `404 or 405` | Không cho phép GET trên endpoint checkout |
