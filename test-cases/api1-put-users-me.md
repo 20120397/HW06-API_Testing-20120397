@@ -98,3 +98,16 @@ Tổng hợp rà soát 38 test case: **30 VALID**, **3 INVALID**, **5 INCOMPLETE
 | `TC-API1-036` | **VALID** | body-parser phải bắt lỗi cú pháp JSON và trả về 400. | `400` — Trả về 400 Bad Request. |
 | `TC-API1-037` | **VALID** | Kiểm tra xử lý sai Content-Type header. | `400 or 415` — Không xử lý thành công (trả về 400 hoặc 415). |
 | `TC-API1-038` | **VALID** | Endpoint chỉ định nghĩa PUT và GET. | `404 or 405` — Trả về 404 hoặc 405. |
+
+---
+
+## Bước 3: Bổ sung 6 test case nâng cao (Human Extension)
+
+| ID | Nhóm | Tiêu đề | Payload / Request | Kỳ vọng | Lý do AI bỏ sót |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `TC-API1-EXT-01` | Security (SEC-06) | Mass Assignment leo thang đặc quyền bằng trường ẩn "role": "admin" | <code>{"name":"Test User","shipping_address":"123 Le Loi","phone":"0912345678","role":"admin"}</code> | `400 (hoặc 200 nhưng role vẫn phải là 'user')` — Kiểm tra qua GET /api/users/me thấy role bị đổi thành 'admin' -> Phát hiện BUG-01. | api_specification.md chỉ liệt kê 3 trường name, shipping_address, phone nên AI không nghĩ tới việc chèn thêm cột role của bảng users. |
+| `TC-API1-EXT-02` | Security (SEC-01) | Kiểm tra lộ mật khẩu plaintext khi đọc lại hồ sơ qua GET /api/users/me | (empty) | `200` — Response GET /api/users/me không được chứa trường password hoặc mật khẩu plaintext -> Phát hiện BUG-02. | AI chỉ test đơn lẻ endpoint PUT /api/users/me mà không kiểm tra phản hồi của API đọc hồ sơ GET /api/users/me có lộ cột password và reset_token hay không. |
+| `TC-API1-EXT-03` | BVA / Format (FR-04) | Số điện thoại đủ 10 chữ số nhưng không bắt đầu bằng số 0 ("1912345678") | <code>{"name":"Test User","shipping_address":"123 Le Loi","phone":"1912345678"}</code> | `400` — Trả về 400 Bad Request do không bắt đầu bằng '0' -> Phát hiện BUG-03. | AI không đọc sâu quy tắc đầu số '0' trong README.md FR-04 khi chỉ được cấp api_specification.md. |
+| `TC-API1-EXT-04` | State / Business Rule | Thử ghi đè trường bất biến "email" qua payload PUT /api/users/me | <code>{"name":"User2","shipping_address":"Q1","phone":"0912345678","email":"hacked@eshop.com"}</code> | `200 or 400` — Email khi đọc lại từ GET /api/users/me phải giữ nguyên email gốc, không đổi thành hacked@eshop.com. | Cần đối chiếu quy định FR-04 'Email không được phép thay đổi' và kiểm tra lại DB sau khi PUT. |
+| `TC-API1-EXT-05` | Security (Isolation) | Kiểm tra cô lập dữ liệu giữa 2 user (cập nhật user2 không ảnh hưởng admin) | <code>{"name":"User2 Isolated","shipping_address":"100 Nguyen Trai","phone":"0905556667"}</code> | `200` — Hồ sơ admin@eshop.com khi GET vẫn giữ nguyên tên 'Admin User'. | AI ít khi thiết kế test đa phiên người dùng (multi-actor state isolation) nếu không được yêu cầu rõ. |
+| `TC-API1-EXT-06` | Security / Type Confusion | Gửi kiểu mảng JSON cho name (["array"]) kiểm tra lỗi nội bộ SQLite | <code>{"name":["array"],"shipping_address":"123 Le Loi","phone":"0912345678"}</code> | `400` — Phải trả về 400 Bad Request, không để rò rỉ lỗi 500 SQLite -> Phát hiện BUG-03. | AI chỉ thử kiểu null hoặc số đơn giản cho name, bỏ sót kiểu Object/Array gây lỗi bind SQLite 500. |
