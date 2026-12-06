@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: EShop Backend API (Selected Endpoints — HW06 Audit)
+  version: 1.0.0
+  description: >
+    OpenAPI 3.0.3 specification covering the three selected endpoints (PUT /api/users/me,
+    POST /api/checkout, POST /api/admin/coupons) and supporting verification endpoints,
+    audited against README.md business rules and actual SUT behavior.
+servers:
+  - url: http://localhost:3000
+    description: Local EShop Backend Server
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    UserProfileUpdateRequest:
+      type: object
+      required: [name, shipping_address, phone]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        shipping_address:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          pattern: "^0[0-9]{9,10}$"
+    UserProfileResponse:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [user, admin]
+        shipping_address:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+    CheckoutRequest:
+      type: object
+      required: [shipping_address]
+      properties:
+        total_amount:
+          type: integer
+          minimum: 1
+        shipping_address:
+          type: string
+          minLength: 1
+    CheckoutResponse:
+      type: object
+      required: [message, orderId]
+      properties:
+        message:
+          type: string
+          example: Checkout successful
+        orderId:
+          type: integer
+          example: 1
+    CreateCouponRequest:
+      type: object
+      required: [code, type, discount_value, min_order_amount, expired_at, max_uses_per_user]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum: [percent, fixed]
+        discount_value:
+          type: integer
+          minimum: 1
+        min_order_amount:
+          type: integer
+          minimum: 0
+        expired_at:
+          type: string
+          format: date
+        max_uses_per_user:
+          type: integer
+          minimum: 1
+    CreateCouponResponse:
+      type: object
+      required: [message, id]
+      properties:
+        message:
+          type: string
+          example: Coupon created
+        id:
+          type: integer
+          example: 5
+paths:
+  /api/users/me:
+    get:
+      summary: Get current authenticated user profile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Current user profile (audited: must omit password and reset_token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      summary: Update current user profile (FR-04)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileUpdateRequest'
+      responses:
+        '200':
+          description: Profile updated (audited actual response; api_specification.md omitted response body)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or malformed Authorization header
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Invalid JWT signature (audited actual SUT behavior)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/checkout:
+    post:
+      summary: Create order from shopping cart (FR-08)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '200':
+          description: Checkout successful (audited: SUT returns 200 OK instead of 201 Created)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResponse'
+        '400':
+          description: Empty cart or invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden (invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/admin/coupons:
+    post:
+      summary: Create a discount coupon (FR-17, Admin only per FR-12/SEC-03)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCouponRequest'
+      responses:
+        '200':
+          description: Coupon created (audited: SUT returns 200 OK instead of 201 Created)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateCouponResponse'
+        '400':
+          description: Validation or duplicate code error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden (invalid token or non-admin role)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'

@@ -1,0 +1,7 @@
+case_id,dd_name,dd_address,dd_phone,expected_status
+DD-01,Nguyen Van An,123 Le Loi Q1 TP.HCM,0912345678,200
+DD-02,Tran Thi Bich,456 Nguyen Hue Q1 TP.HCM,01234567890,200
+DD-03,Le Hoang Nam,789 Hai Ba Trung Q3 TP.HCM,0987654321,200
+DD-04,Pham Minh Tuan,10 Vo Van Ngan Thu Duc,0909111222,200
+DD-05,A,1 Le Duan Q1 TP.HCM,0901234567,200
+DD-06,Nguyen Van Cu,227 Nguyen Van Cu Q5 TP.HCM,0933444555,200

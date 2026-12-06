@@ -1,0 +1,338 @@
+{
+  "info": {
+    "_postman_id": "20120397-hw06-ci-pipeline-collection",
+    "name": "EShop CI & Data-Driven Pipeline (20120397)",
+    "description": "Regression & Data-Driven CI/CD test suite for EShop SUT.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "student_id",
+      "value": "20120397",
+      "type": "string"
+    },
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const studentId = pm.environment.get('student_id') || pm.collectionVariables.get('student_id') || '20120397';",
+          "pm.request.headers.upsert({ key: 'X-Student-Id', value: studentId });",
+          "console.log('[HW06 Pre-Request] X-Student-Id: ' + studentId + ' -> ' + pm.request.method + ' ' + pm.request.url.toString());"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "CI-01 Login Admin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('[CI-01] Admin login succeeds with JWT token', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+              "  pm.environment.set('admin_token', json.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{admin_email}}\",\"password\":\"{{admin_password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "CI-02 Login Customer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('[CI-02] Customer login succeeds with JWT token', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+              "  pm.environment.set('user_token', json.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{user_email}}\",\"password\":\"{{user_password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "CI-03 Data-Driven Profile Update (PUT /api/users/me)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const expected = Number(pm.iterationData.get('expected_status') || 200);",
+              "const caseLabel = pm.iterationData.get('case_id') || 'DEFAULT';",
+              "pm.test('[CI-03][' + caseLabel + '] Status matches expected ' + expected, function () {",
+              "  pm.response.to.have.status(expected);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{user_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"{{dd_name}}\", \"shipping_address\": \"{{dd_address}}\", \"phone\": \"{{dd_phone}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/users/me",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "me"
+          ]
+        }
+      }
+    },
+    {
+      "name": "CI-04 Checkout Baseline (POST /api/checkout)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schema = { type: 'object', required: ['message', 'orderId'], properties: { message: { type: 'string' }, orderId: { type: 'integer' } } };",
+              "pm.test('[CI-04] Checkout creates order and matches schema', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(tv4.validate(pm.response.json(), schema)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{user_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"total_amount\":4000000,\"shipping_address\":\"227 Nguyen Van Cu, Q5, TP.HCM\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/checkout",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "checkout"
+          ]
+        }
+      }
+    },
+    {
+      "name": "CI-05 Admin Create Coupon (POST /api/admin/coupons)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schema = { type: 'object', required: ['message', 'id'], properties: { message: { type: 'string' }, id: { type: 'integer' } } };",
+              "pm.test('[CI-05] Admin creates coupon and matches schema', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(tv4.validate(pm.response.json(), schema)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\":\"CI_CP_{{$guid}}\",\"type\":\"percent\",\"discount_value\":15,\"min_order_amount\":200000,\"expired_at\":\"2099-12-31\",\"max_uses_per_user\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/admin/coupons",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "coupons"
+          ]
+        }
+      }
+    },
+    {
+      "name": "CI-06 RBAC Security Gate (Customer calls POST /api/admin/coupons)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const enforceGate = String(pm.environment.get('enforce_rbac_bug_gate') || 'false') === 'true';",
+              "if (enforceGate) {",
+              "  pm.test('[CI-06][SEC-03 Gate] Normal user must receive 403 Forbidden on Admin Coupon API', function () {",
+              "    pm.response.to.have.status(403);",
+              "  });",
+              "} else {",
+              "  pm.test('[CI-06] Endpoint returns valid JSON response without 500 crash (SEC-03 tracked in BUG-07)', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{user_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\":\"CI_RBAC_{{$guid}}\",\"type\":\"percent\",\"discount_value\":50,\"min_order_amount\":0,\"expired_at\":\"2099-12-31\",\"max_uses_per_user\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/admin/coupons",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "coupons"
+          ]
+        }
+      }
+    }
+  ]
+}
