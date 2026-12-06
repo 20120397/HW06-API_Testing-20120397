@@ -51,3 +51,50 @@
 | `TC-API3-036` | Protocol | Gửi JSON sai cú pháp (Malformed JSON) | Đã đăng nhập Admin | <code>{"code": "BROKEN", </code> | `400` | Trả về 400 Bad Request |
 | `TC-API3-037` | Protocol | Gửi body dạng text/plain thay vì application/json | Đã đăng nhập Admin | <code>code=TEST10</code> | `400 or 415` | Từ chối định dạng payload không phải JSON |
 | `TC-API3-038` | Protocol | Gọi sai HTTP method PUT /api/admin/coupons | Đã đăng nhập Admin | <code>{"code":"WRONG_METH"}</code> | `404 or 405` | Từ chối phương thức PUT trên /api/admin/coupons |
+
+---
+
+## Bước 2: Rà soát và hiệu chỉnh (Human Audit)
+
+Tổng hợp rà soát 38 test case: **30 VALID**, **3 INVALID**, **5 INCOMPLETE**. Các trường hợp sai lệch hoặc còn thiếu đã được chỉnh lại theo `README.md` và hành vi đặc tả.
+
+| ID | Đánh giá | Lý do rà soát & Chỉnh sửa | Kỳ vọng sau hiệu chỉnh |
+| :--- | :---: | :--- | :--- |
+| `TC-API3-001` | **VALID** | Khớp mẫu JSON trong api_specification.md. | `200` — Trả về 200 OK kèm {"message": "Coupon created", "id": <int>}. |
+| `TC-API3-002` | **VALID** | Đúng phân hoạch hợp lệ cho loại fixed. | `200` — Trả về 200 OK kèm id mới. |
+| `TC-API3-003` | **VALID** | code là trường bắt buộc theo FR-17. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-004` | **VALID** | code null phá vỡ tính định danh duy nhất của mã. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-005` | **VALID** | FR-17 quy định rõ type chỉ nhận percent hoặc fixed. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-006` | **VALID** | Thỏa điều kiện discount_value > 0 của FR-17. | `200` — Trả về 200 OK. |
+| `TC-API3-007` | **VALID** | FR-17 yêu cầu discount_value phải dương (> 0). | `400` — Trả về 400 Bad Request. |
+| `TC-API3-008` | **VALID** | Giá trị giảm âm có thể làm tăng giá đơn hàng một cách vô lý. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-009` | **INVALID** | AI chỉ kiểm tra điều kiện dương chung mà quên ràng buộc nghiệp vụ của loại percent: phần trăm giảm tối đa là 100%, vượt 100% sẽ tạo tổng tiền âm. | `400` — Trả về 400 Bad Request khi percent > 100. |
+| `TC-API3-010` | **VALID** | Kiểm tra phân hoạch sai kiểu dữ liệu số. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-011` | **VALID** | Khớp điều kiện min_order_amount >= 0 của FR-17. | `200` — Trả về 200 OK. |
+| `TC-API3-012` | **VALID** | Biên sát ngay dưới 0. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-013` | **VALID** | Hợp lý về mặt nghiệp vụ tạo mã mới. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-014` | **VALID** | Định dạng ngày sai cần bị từ chối ở tầng validation. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-015` | **VALID** | Đúng biên dưới của FR-17. | `200` — Trả về 200 OK. |
+| `TC-API3-016` | **VALID** | Số lượt âm không hợp lệ theo FR-17. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-017` | **INCOMPLETE** | AI chỉ đoán 400 mà chưa kiểm tra trường hợp biểu thức JavaScript falsy (0 \|\| 1) ép ngầm 0 thành 1 rồi cho qua 200 OK. | `400` — Phải từ chối 400 thay vì âm thầm lưu thành 1. |
+| `TC-API3-018` | **INCOMPLETE** | Ở các test case mẫu, nếu không dùng hậu tố động, chạy lại nhiều lần sẽ vướng xung đột UNIQUE; ở đây thiếu code + type + discount_value phải bị chặn 400. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-019` | **INCOMPLETE** | AI chưa kiểm tra trường is_active = 1 khi đọc lại từ GET /api/coupons. | `200` — GET /api/coupons tìm thấy coupon mới với is_active === 1. |
+| `TC-API3-020` | **VALID** | Kiểm tra tích hợp trạng thái giữa Admin API và User API. | `200` — Tạo xong và GET /api/coupons xác nhận dữ liệu sẵn sàng. |
+| `TC-API3-021` | **INCOMPLETE** | AI không nêu rõ yêu cầu không được trả về lỗi 500 SQLITE_CONSTRAINT nội bộ khi trùng code. | `400 or 409` — Trả về 400 hoặc 409 Conflict (không được rò rỉ 500). |
+| `TC-API3-022` | **VALID** | Hoàn tất vòng đời Tạo -> Xóa của FR-17. | `200` — Trả về 200 OK {"message": "Coupon deleted"}. |
+| `TC-API3-023` | **VALID** | Đảm bảo thao tác xóa thực sự giải phóng ràng buộc UNIQUE. | `200` — Trả về 200 OK kèm id mới. |
+| `TC-API3-024` | **VALID** | Kiểm tra tạo nối tiếp nhiều bản ghi. | `200` — Trả về 200 OK. |
+| `TC-API3-025` | **VALID** | Khớp SEC-02. | `401` — Trả về 401 Unauthorized. |
+| `TC-API3-026` | **VALID** | Đúng kiểm tra header Authorization. | `401` — Trả về 401 Unauthorized. |
+| `TC-API3-027` | **INVALID** | SUT trả về 403 Forbidden khi xác thực chữ ký JWT thất bại. | `403` — Trả về 403 Forbidden. |
+| `TC-API3-028` | **VALID** | Kiểm tra token rỗng. | `401` — Trả về 401 Unauthorized. |
+| `TC-API3-029` | **INCOMPLETE** | Cần xác nhận cả hai điều kiện: HTTP phải là 403 Forbidden và không được tạo bản ghi coupon mới trong CSDL. | `403` — Phải trả về 403 Forbidden theo SEC-03 & FR-12 -> Phát hiện BUG-07. |
+| `TC-API3-030` | **VALID** | Kiểm tra parameterized query cho trường code. | `200 or 400` — Không trả về lỗi 500. |
+| `TC-API3-031` | **VALID** | Vừa kiểm tra whitelist của type vừa kiểm tra SQLi. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-032` | **VALID** | Mã coupon chỉ nên cho phép chữ, số, gạch dưới/gạch ngang. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-033` | **VALID** | Chuẩn giao tiếp API JSON. | `200` — Status 200 và Content-Type chứa application/json. |
+| `TC-API3-034` | **INVALID** | AI suy đoán 201 Created và full object do api_specification.md không ghi mẫu response. Thực tế API trả về 200 OK gồm {"message": "Coupon created", "id": <int>}. | `200` — Status 200 và JSON khớp schema {message: string, id: integer}. |
+| `TC-API3-035` | **VALID** | Kiểm tra schema phản hồi lỗi. | `401` — Status 401 và JSON khớp schema {"error": string}. |
+| `TC-API3-036` | **VALID** | Đúng xử lý lỗi cú pháp JSON. | `400` — Trả về 400 Bad Request. |
+| `TC-API3-037` | **VALID** | Kiểm tra Content-Type. | `400 or 415` — Trả về 400 hoặc 415. |
+| `TC-API3-038` | **VALID** | Chỉ hỗ trợ POST trên /api/admin/coupons. | `404 or 405` — Trả về 404 hoặc 405. |
