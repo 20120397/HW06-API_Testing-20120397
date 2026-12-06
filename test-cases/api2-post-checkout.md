@@ -50,3 +50,49 @@
 | `TC-API2-035` | Protocol | Gửi JSON sai cú pháp (Malformed JSON) | Đã đăng nhập với user_token | <code>{"total_amount": 200000, </code> | `400` | Trả về 400 Bad Request |
 | `TC-API2-036` | Protocol | Gửi body dạng text/plain thay vì application/json | Đã đăng nhập với user_token | <code>total_amount=200000</code> | `400 or 415` | Từ chối Content-Type không hỗ trợ |
 | `TC-API2-037` | Protocol | Gọi sai HTTP method GET /api/checkout | Đã đăng nhập với user_token | (empty) | `404 or 405` | Không cho phép GET trên endpoint checkout |
+
+---
+
+## Bước 2: Rà soát và hiệu chỉnh (Human Audit)
+
+Tổng hợp rà soát 37 test case: **29 VALID**, **3 INVALID**, **5 INCOMPLETE**. Các trường hợp sai lệch hoặc còn thiếu đã được chỉnh lại theo `README.md` và hành vi đặc tả.
+
+| ID | Đánh giá | Lý do rà soát & Chỉnh sửa | Kỳ vọng sau hiệu chỉnh |
+| :--- | :---: | :--- | :--- |
+| `TC-API2-001` | **VALID** | Trường hợp hợp lệ cơ bản khớp đặc tả api_specification.md. | `200` — Trả về 200 OK kèm {"message": "Checkout successful", "orderId": <number>}. |
+| `TC-API2-002` | **INVALID** | Sai với FR-08 trong README.md: tổng tiền phải do Backend tự tính từ giỏ hàng, không được chấp nhận total_amount = 1 tùy ý từ client khi giỏ đang có giá 6,000,000 ₫. | `400 (hoặc Backend tự ghi đè 6000000)` — Từ chối hoặc tính đúng 6,000,000 ₫ theo giỏ hàng. |
+| `TC-API2-003` | **VALID** | Tổng tiền bằng 0 không hợp lệ cho checkout thông thường. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-004` | **VALID** | Biên âm ngay dưới 0 phải bị chặn. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-005` | **VALID** | Kiểm tra phân hoạch số âm. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-006` | **VALID** | Đơn vị VNĐ trong DB là INTEGER. | `400` — Trả về 400 Bad Request nếu không hợp lệ. |
+| `TC-API2-007` | **VALID** | Phân hoạch sai kiểu dữ liệu. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-008` | **VALID** | Kiểm tra trường bắt buộc bị null. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-009` | **VALID** | Phản ánh kiểm tra độ dài tối thiểu địa chỉ. | `200 or 400` — Không trả về lỗi 500. |
+| `TC-API2-010` | **VALID** | Đơn hàng bắt buộc phải có địa chỉ giao hàng. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-011` | **VALID** | Địa chỉ rỗng sau trim không thể giao hàng. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-012` | **VALID** | Giá trị null không hợp lệ. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-013` | **VALID** | Kiểm tra thiếu tham số bắt buộc. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-014` | **VALID** | Kiểm tra biên độ dài bất thường. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-015` | **VALID** | Thiếu toàn bộ thông tin thanh toán. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-016` | **INCOMPLETE** | AI không kèm bước setup giỏ hàng bằng POST /api/cart trước khi checkout và không kiểm tra giỏ hàng sau checkout. | `200` — Setup giỏ 4,000,000 ₫ -> Checkout trả 200 kèm orderId. |
+| `TC-API2-017` | **INCOMPLETE** | AI thiếu bước thêm đủ 2 mặt hàng vào giỏ trước khi gửi tổng tiền cộng dồn. | `200` — Checkout thành công trả về orderId mới. |
+| `TC-API2-018` | **VALID** | Kiểm tra sinh khóa chính tăng dần khi tạo đơn liên tiếp. | `200` — Trả về orderId mới > created_order_id trước đó. |
+| `TC-API2-019` | **INCOMPLETE** | AI chỉ kiểm tra response của POST /api/checkout mà chưa gọi GET /api/orders/my-orders để xác nhận trạng thái khởi tạo là 'pending'. | `200` — GET /api/orders/my-orders tìm thấy orderId với status === 'pending'. |
+| `TC-API2-020` | **VALID** | Đúng luồng chuyển đổi xác thực. | `200` — Trả về 200 OK kèm orderId. |
+| `TC-API2-021` | **VALID** | Khớp vòng đời FR-10: pending -> canceled. | `200` — Trả về 200 OK {"message": "Order canceled successfully"}. |
+| `TC-API2-022` | **VALID** | Đảm bảo hủy đơn cũ không làm kẹt phiên mua hàng sau. | `200` — Trả về 200 OK kèm orderId mới. |
+| `TC-API2-023` | **VALID** | Kiểm tra phép nhân tổng tiền nhiều sản phẩm. | `200` — Trả về 200 OK kèm orderId. |
+| `TC-API2-024` | **VALID** | Khớp yêu cầu FR-08 và SEC-02. | `401` — Trả về 401 Unauthorized. |
+| `TC-API2-025` | **VALID** | Kiểm tra parser Authorization header. | `401` — Trả về 401 Unauthorized. |
+| `TC-API2-026` | **INVALID** | SUT trả về 403 Forbidden khi jwt.verify thất bại, không phải 401. | `403` — Trả về 403 Forbidden. |
+| `TC-API2-027` | **VALID** | Đúng kiểm tra biên header auth. | `401` — Trả về 401 Unauthorized. |
+| `TC-API2-028` | **VALID** | Kiểm tra parameterized query cho bảng orders. | `200 or 400` — Không lỗi SQL 500. |
+| `TC-API2-029` | **VALID** | Ngăn chặn payload chuỗi độc hại vào trường số. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-030` | **INCOMPLETE** | FR-18 nhấn mạnh địa chỉ giao hàng phải hiển thị an toàn không render HTML; cần kiểm chứng thêm bằng GET /api/orders/my-orders xem chuỗi có bị lưu nguyên thẻ <script> hay không. | `400 (hoặc escaped)` — Từ chối 400 hoặc escape ký tự HTML trước khi lưu. |
+| `TC-API2-031` | **INCOMPLETE** | Cần đối chiếu dữ liệu trả về từ API đơn hàng xem chuỗi nguy hiểm có bị giữ nguyên hay không. | `400 (hoặc escaped)` — Từ chối 400 hoặc sanitize thuộc tính onerror. |
+| `TC-API2-032` | **VALID** | Đúng kiểm tra giao thức JSON. | `200` — Status 200 và Content-Type chứa application/json. |
+| `TC-API2-033` | **INVALID** | AI tự đoán status 201 Created và object order lồng nhau do api_specification.md không mô tả response checkout. Thực tế trả về 200 OK với {"message": "Checkout successful", "orderId": <int>}. | `200` — Status 200 và JSON khớp schema {message: string, orderId: integer}. |
+| `TC-API2-034` | **VALID** | Kiểm tra cấu trúc schema lỗi chuẩn. | `401` — Status 401 và JSON khớp schema {"error": string}. |
+| `TC-API2-035` | **VALID** | Đúng xử lý lỗi parse JSON. | `400` — Trả về 400 Bad Request. |
+| `TC-API2-036` | **VALID** | Đúng kiểm tra giao thức HTTP. | `400 or 415` — Trả về 400 hoặc 415. |
+| `TC-API2-037` | **VALID** | Endpoint chỉ định nghĩa POST. | `404 or 405` — Trả về 404 hoặc 405. |
