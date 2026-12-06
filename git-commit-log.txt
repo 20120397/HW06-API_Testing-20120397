@@ -1,0 +1,158 @@
+﻿commit 35968e92fbade6a874c33f8bd4b3637814912a24
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:11:35 +0700
+
+    docs: finalize Excel test cases, main report, bug report, AI audit, critique, and PDFs
+
+ README.md                                   |  55 ++++++++++++++
+ README.pdf                                  | Bin 0 -> 119965 bytes
+ main-report.md                              |  91 ++++++++++++++++++++++
+ main-report.pdf                             | Bin 0 -> 169996 bytes
+ reports/ai-audit-report.md                  |  59 +++++++++++++++
+ reports/ai-audit-report.pdf                 | Bin 0 -> 109016 bytes
+ reports/ai-critique.md                      |   1 +
+ reports/ai-critique.pdf                     | Bin 0 -> 41132 bytes
+ reports/bug-report.md                       | 113 ++++++++++++++++++++++++++++
+ reports/bug-report.pdf                      | Bin 0 -> 282353 bytes
+ reports/cicd-report.pdf                     | Bin 0 -> 87428 bytes
+ test-cases/20120397_HW06_API_TestCases.xlsx | Bin 0 -> 30004 bytes
+ test-cases/api1-put-users-me.md             |  51 +++++++++++++
+ test-cases/api2-post-checkout.md            |  50 ++++++++++++
+ test-cases/api3-post-admin-coupons.md       |  51 +++++++++++++
+ 15 files changed, 471 insertions(+)
+
+commit 623cf0b84a22002a83e70a04718882a11f0da760
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:09:53 +0700
+
+    ci: add GitHub Actions Newman workflow and CI/CD report
+
+ .github/workflows/api-tests.yml | 60 +++++++++++++++++++++++++++++++++++++++++
+ reports/cicd-report.md          | 24 +++++++++++++++++
+ 2 files changed, 84 insertions(+)
+
+commit 89398bc9d79a4025a8339a7ba5a75834b1b8ccb8
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:09:53 +0700
+
+    feat(agent-skill): implement AI test generator skill, pseudocode, and CLI script
+
+ Agent-Skill/SKILL.md              |  28 +++++++
+ Agent-Skill/generate_api_tests.js | 169 ++++++++++++++++++++++++++++++++++++++
+ Agent-Skill/pseudocode.py         | 145 ++++++++++++++++++++++++++++++++
+ 3 files changed, 342 insertions(+)
+
+commit bd240035fffb7515c5025b155a68f00fe6c07e77
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:09:53 +0700
+
+    test(execution): add Postman collections, CSV data, OpenAPI spec, and Newman HTML reports
+
+ evidence/bug-01.png                                |   Bin 0 -> 28687 bytes
+ evidence/bug-02.png                                |   Bin 0 -> 22724 bytes
+ evidence/bug-03.png                                |   Bin 0 -> 21487 bytes
+ evidence/bug-04.png                                |   Bin 0 -> 29042 bytes
+ evidence/bug-05.png                                |   Bin 0 -> 26220 bytes
+ evidence/bug-06.png                                |   Bin 0 -> 21940 bytes
+ evidence/bug-07.png                                |   Bin 0 -> 23965 bytes
+ evidence/bug-08.png                                |   Bin 0 -> 24268 bytes
+ newman-reports/newman-report-ci-fail.html          |  2592 ++
+ newman-reports/newman-report-ci-pass.html          | 10173 +++++
+ newman-reports/newman-report-datadriven.html       | 10173 +++++
+ newman-reports/newman-report-full.html             | 37734 +++++++++++++++++++
+ openapi/eshop-openapi.yaml                         |   242 +
+ ...op_API_Testing_20120397.postman_collection.json |  7154 ++++
+ ...op_CI_Pipeline_20120397.postman_collection.json |   338 +
+ postman/data/bva_test_data.csv                     |     7 +
+ 16 files changed, 68413 insertions(+)
+
+commit 660ad6be2bcc47e28f4a2563fa9f8135991d48dc
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:45 +0700
+
+    test(api3): extend 6 security and state test cases for POST /api/admin/coupons
+
+ test-cases/api3-post-admin-coupons.md | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+commit bffec3e0fa5abce531217e7487c653a89f567fd0
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:45 +0700
+
+    fix(api3): audit and refine test cases for POST /api/admin/coupons
+
+ test-cases/api3-post-admin-coupons.md | 47 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 47 insertions(+)
+
+commit 2e0745b94c799500655552128c050aff9c8acf3c
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:45 +0700
+
+    feat(api3): generate 38 test cases for POST /api/admin/coupons
+
+ test-cases/api3-post-admin-coupons.md | 53 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 53 insertions(+)
+
+commit c3edecdc1aa568e31675064d45a6cffea79eea2a
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:44 +0700
+
+    test(api2): extend 6 security and state test cases for POST /api/checkout
+
+ test-cases/api2-post-checkout.md | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+commit 02043a929086f4c268816f32ce5d1276f035d89c
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:44 +0700
+
+    fix(api2): audit and refine test cases for POST /api/checkout
+
+ test-cases/api2-post-checkout.md | 46 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 46 insertions(+)
+
+commit 82c01b65a8f85e292ab59741a6238efc31d3cf58
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:44 +0700
+
+    feat(api2): generate 37 test cases for POST /api/checkout
+
+ test-cases/api2-post-checkout.md | 52 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 52 insertions(+)
+
+commit 7ffabfe221f8894470cac677a8c39d93e1ce0743
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:44 +0700
+
+    test(api1): extend 6 security and state test cases for PUT /api/users/me
+
+ test-cases/api1-put-users-me.md | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+commit c38ba4d11dcf1e43f631ab6a3ae877e2d6e953d8
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:43 +0700
+
+    fix(api1): audit and refine test cases for PUT /api/users/me
+
+ test-cases/api1-put-users-me.md | 47 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 47 insertions(+)
+
+commit dacd2e3861731e6292b7d35191954aa83140fba9
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:04:43 +0700
+
+    feat(api1): generate 38 test cases for PUT /api/users/me
+
+ test-cases/api1-put-users-me.md | 53 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 53 insertions(+)
+
+commit 2c044751913bfedf4d429bca166ab440fc1f1e7c
+Author: 20120397 <quangtung1112002@gmail.com>
+Date:   2026-12-06 21:02:16 +0700
+
+    chore: initialize project structure and Postman environment
+
+ .gitignore                                   |  5 ++
+ postman/EShop_Local.postman_environment.json | 79 ++++++++++++++++++++++++++++
+ 2 files changed, 84 insertions(+)
