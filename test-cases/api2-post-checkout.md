@@ -96,3 +96,16 @@ Tổng hợp rà soát 37 test case: **29 VALID**, **3 INVALID**, **5 INCOMPLETE
 | `TC-API2-035` | **VALID** | Đúng xử lý lỗi parse JSON. | `400` — Trả về 400 Bad Request. |
 | `TC-API2-036` | **VALID** | Đúng kiểm tra giao thức HTTP. | `400 or 415` — Trả về 400 hoặc 415. |
 | `TC-API2-037` | **VALID** | Endpoint chỉ định nghĩa POST. | `404 or 405` — Trả về 404 hoặc 405. |
+
+---
+
+## Bước 3: Bổ sung 6 test case nâng cao (Human Extension)
+
+| ID | Nhóm | Tiêu đề | Payload / Request | Kỳ vọng | Lý do AI bỏ sót |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `TC-API2-EXT-01` | Security / Logic (FR-08) | Giả mạo giá client (Price Tampering): giỏ 30,000,000 ₫ nhưng gửi total_amount = 1000 | <code>{"total_amount":1000,"shipping_address":"123 Le Loi, Q1"}</code> | `400 hoặc đơn tạo ra phải có total_amount = 30000000` — Backend không được lưu đơn 30 triệu với giá 1,000 ₫ -> Phát hiện BUG-04. | AI test từng trường độc lập mà không liên kết dữ liệu giữa giỏ hàng và tổng tiền thanh toán theo yêu cầu FR-08. |
+| `TC-API2-EXT-02` | State Transition (FR-08) | Checkout khi giỏ hàng của người dùng hoàn toàn rỗng | <code>{"total_amount":500000,"shipping_address":"123 Le Loi, Q1"}</code> | `400` — Phải từ chối checkout khi giỏ hàng rỗng -> Phát hiện BUG-05. | AI mặc định giả sử giỏ hàng đã có hàng nên không kiểm tra trạng thái tiền điều kiện 'Empty Cart -> Checkout'. |
+| `TC-API2-EXT-03` | State Transition (FR-08) | Kiểm tra giỏ hàng phải được xóa sạch sau khi checkout thành công | <code>{"total_amount":4000000,"shipping_address":"123 Le Loi, Q1"}</code> | `200` — GET /api/cart ngay sau checkout phải trả về mảng rỗng [] -> Phát hiện BUG-05. | api_specification.md không ghi quy tắc xóa giỏ hàng; chỉ đọc README.md FR-08 mới biết hậu điều kiện sau checkout là giỏ phải rỗng. |
+| `TC-API2-EXT-04` | State Transition / Replay | Gửi lại request checkout lần 2 ngay sau lần 1 mà không thêm hàng mới | <code>{"total_amount":4000000,"shipping_address":"123 Le Loi, Q1"}</code> | `400` — Lần 2 phải bị từ chối vì giỏ đã trống sau lần 1 -> Phát hiện BUG-05. | Cần kiểm tra chống trùng lặp đơn hàng (double submit / replay) khi giỏ lẽ ra đã trống sau lần 1. |
+| `TC-API2-EXT-05` | Security (SEC-02 / IDOR) | Truy xuất chi tiết đơn hàng vừa checkout (GET /api/orders/:id) không cần token | (empty) | `401` — Phải chặn bằng 401 Unauthorized (kiểm tra SEC-02 / IDOR) -> Phát hiện BUG-06. | AI chỉ kiểm tra xác thực trên chính POST /api/checkout mà bỏ qua lỗ hổng đọc lại đơn hàng vừa sinh không cần JWT. |
+| `TC-API2-EXT-06` | Security / Type Confusion | Gửi mảng JSON cho shipping_address (["hack"]) kiểm tra lỗi nội bộ 500 | <code>{"total_amount":100000,"shipping_address":["hack"]}</code> | `400` — Trả về 400 Bad Request, không để rò rỉ lỗi 500 SQLite. | AI ít thử payload kiểu Array vào tham số string khiến trình bind SQLite báo lỗi 500. |
