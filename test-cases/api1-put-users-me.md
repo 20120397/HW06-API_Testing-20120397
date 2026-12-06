@@ -111,3 +111,54 @@ Tổng hợp rà soát 38 test case: **30 VALID**, **3 INVALID**, **5 INCOMPLETE
 | `TC-API1-EXT-04` | State / Business Rule | Thử ghi đè trường bất biến "email" qua payload PUT /api/users/me | <code>{"name":"User2","shipping_address":"Q1","phone":"0912345678","email":"hacked@eshop.com"}</code> | `200 or 400` — Email khi đọc lại từ GET /api/users/me phải giữ nguyên email gốc, không đổi thành hacked@eshop.com. | Cần đối chiếu quy định FR-04 'Email không được phép thay đổi' và kiểm tra lại DB sau khi PUT. |
 | `TC-API1-EXT-05` | Security (Isolation) | Kiểm tra cô lập dữ liệu giữa 2 user (cập nhật user2 không ảnh hưởng admin) | <code>{"name":"User2 Isolated","shipping_address":"100 Nguyen Trai","phone":"0905556667"}</code> | `200` — Hồ sơ admin@eshop.com khi GET vẫn giữ nguyên tên 'Admin User'. | AI ít khi thiết kế test đa phiên người dùng (multi-actor state isolation) nếu không được yêu cầu rõ. |
 | `TC-API1-EXT-06` | Security / Type Confusion | Gửi kiểu mảng JSON cho name (["array"]) kiểm tra lỗi nội bộ SQLite | <code>{"name":["array"],"shipping_address":"123 Le Loi","phone":"0912345678"}</code> | `400` — Phải trả về 400 Bad Request, không để rò rỉ lỗi 500 SQLite -> Phát hiện BUG-03. | AI chỉ thử kiểu null hoặc số đơn giản cho name, bỏ sót kiểu Object/Array gây lỗi bind SQLite 500. |
+
+---
+
+## Bước 4: Kết quả thực thi thực tế (Newman — `localhost:3000`)
+
+| ID | HTTP Status thực tế | Kết quả | Phản hồi ghi nhận |
+| :--- | :---: | :---: | :--- |
+| `TC-API1-001` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-002` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-003` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-004` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-005` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-006` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-007` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-008` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-009` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-010` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-011` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-012` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-013` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-014` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-015` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-016` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-017` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-018` | `200` | **PASS** | `{"id":2,"name":"Test User State 1","email":"test@eshop.com","password":"Test1234!","role":"user","login_attempts":0,"locked_until":null,"res` |
+| `TC-API1-019` | `200` | **PASS** | `{"id":2,"name":"Test User V2","email":"test@eshop.com","password":"Test1234!","role":"user","login_attempts":0,"locked_until":null,"reset_to` |
+| `TC-API1-020` | `200` | **FAIL** | `{"id":2,"name":"Partial Name","email":"test@eshop.com","password":"Test1234!","role":"user","login_attempts":0,"locked_until":null,"reset_to` |
+| `TC-API1-021` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-022` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-023` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-024` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-025` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API1-026` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API1-027` | `403` | **PASS** | `{"error":"Forbidden"}` |
+| `TC-API1-028` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API1-029` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-030` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-031` | `200` | **FAIL** | `{"id":2,"name":"<script>alert(1)</script>","email":"test@eshop.com","password":"Test1234!","role":"user","login_attempts":0,"locked_until":n` |
+| `TC-API1-032` | `200` | **FAIL** | `{"id":2,"name":"Test","email":"test@eshop.com","password":"Test1234!","role":"user","login_attempts":0,"locked_until":null,"reset_token":nul` |
+| `TC-API1-033` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-034` | `200` | **PASS** | `{"message":"Profile updated"}` |
+| `TC-API1-035` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API1-036` | `400` | **PASS** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>SyntaxError: Expected double-quoted ` |
+| `TC-API1-037` | `500` | **FAIL** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>TypeError: Cannot destructure proper` |
+| `TC-API1-038` | `404` | **PASS** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>Cannot PATCH /api/users/me</pre> </b` |
+| `TC-API1-EXT-01` | `200` | **FAIL** | `{"id":2,"name":"Test User","email":"test@eshop.com","password":"Test1234!","role":"admin","login_attempts":0,"locked_until":null,"reset_toke` |
+| `TC-API1-EXT-02` | `200` | **FAIL** | `{"id":2,"name":"Test User","email":"test@eshop.com","password":"Test1234!","role":"admin","login_attempts":0,"locked_until":null,"reset_toke` |
+| `TC-API1-EXT-03` | `200` | **FAIL** | `{"message":"Profile updated"}` |
+| `TC-API1-EXT-04` | `200` | **PASS** | `{"id":3,"name":"User2","email":"user2_hw06@eshop.com","password":"User2Pass123!","role":"user","login_attempts":0,"locked_until":null,"reset` |
+| `TC-API1-EXT-05` | `200` | **PASS** | `{"id":1,"name":"Admin User","email":"admin@eshop.com","password":"Admin123!","role":"admin","login_attempts":0,"locked_until":null,"reset_to` |
+| `TC-API1-EXT-06` | `200` | **FAIL** | `{"message":"Profile updated"}` |

@@ -111,3 +111,54 @@ Tổng hợp rà soát 38 test case: **30 VALID**, **3 INVALID**, **5 INCOMPLETE
 | `TC-API3-EXT-04` | Data Integrity (FR-17) | Tạo nhiều coupon có code = null bỏ qua ràng buộc UNIQUE của SQLite | <code>{"code":null,"type":"fixed","discount_value":10000,"min_order_amount":0,"expired_at":"2099-12-31","max_uses_per_user":1}</code> | `400` — Phải từ chối 400 Bad Request -> Phát hiện BUG-08. | Trong SQL, các giá trị NULL không tính là trùng lặp dưới khóa UNIQUE; thiếu kiểm tra NOT NULL dẫn tới tạo hàng loạt coupon vô danh. |
 | `TC-API3-EXT-05` | Business Rule (FR-17) | Coupon fixed có discount_value (1,000,000) > min_order_amount (100,000) | <code>{"code":"OVER_DISC_{{$timestamp}}","type":"fixed","discount_value":1000000,"min_order_amount":100000,"expired_at":"2099-12-31","max_uses_per_user":1}</code> | `400` — Cảnh báo hoặc từ chối khi mức giảm cố định vượt xa giá trị đơn tối thiểu. | AI chỉ kiểm tra ràng buộc từng trường đơn lẻ mà bỏ qua ràng buộc chéo giữa discount_value và min_order_amount. |
 | `TC-API3-EXT-06` | Error Handling / Info Leak | Kiểm tra trùng code 'SAVE10' không được làm rò rỉ thông báo SQLITE_CONSTRAINT (500) | <code>{"code":"SAVE10","type":"percent","discount_value":10,"min_order_amount":100000,"expired_at":"2099-12-31","max_uses_per_user":1}</code> | `400 or 409` — Không được trả về 500 hoặc chuỗi SQLITE_CONSTRAINT -> Phát hiện BUG-08. | AI kỳ vọng 400/409 chung chung mà không kiểm tra việc backend đẩy nguyên err.message của SQLite ra HTTP 500. |
+
+---
+
+## Bước 4: Kết quả thực thi thực tế (Newman — `localhost:3000`)
+
+| ID | HTTP Status thực tế | Kết quả | Phản hồi ghi nhận |
+| :--- | :---: | :---: | :--- |
+| `TC-API3-001` | `200` | **PASS** | `{"message":"Coupon created","id":5}` |
+| `TC-API3-002` | `200` | **PASS** | `{"message":"Coupon created","id":6}` |
+| `TC-API3-003` | `200` | **FAIL** | `{"message":"Coupon created","id":7}` |
+| `TC-API3-004` | `200` | **FAIL** | `{"message":"Coupon created","id":8}` |
+| `TC-API3-005` | `200` | **FAIL** | `{"message":"Coupon created","id":9}` |
+| `TC-API3-006` | `200` | **PASS** | `{"message":"Coupon created","id":10}` |
+| `TC-API3-007` | `200` | **FAIL** | `{"message":"Coupon created","id":11}` |
+| `TC-API3-008` | `200` | **FAIL** | `{"message":"Coupon created","id":12}` |
+| `TC-API3-009` | `200` | **FAIL** | `{"message":"Coupon created","id":13}` |
+| `TC-API3-010` | `200` | **FAIL** | `{"message":"Coupon created","id":14}` |
+| `TC-API3-011` | `200` | **PASS** | `{"message":"Coupon created","id":15}` |
+| `TC-API3-012` | `200` | **FAIL** | `{"message":"Coupon created","id":16}` |
+| `TC-API3-013` | `200` | **FAIL** | `{"message":"Coupon created","id":17}` |
+| `TC-API3-014` | `200` | **FAIL** | `{"message":"Coupon created","id":18}` |
+| `TC-API3-015` | `200` | **PASS** | `{"message":"Coupon created","id":19}` |
+| `TC-API3-016` | `200` | **FAIL** | `{"message":"Coupon created","id":20}` |
+| `TC-API3-017` | `200` | **FAIL** | `{"message":"Coupon created","id":21}` |
+| `TC-API3-018` | `200` | **FAIL** | `{"message":"Coupon created","id":22}` |
+| `TC-API3-019` | `200` | **PASS** | `[{"id":1,"code":"SAVE10","type":"percent","discount_value":10,"min_order_amount":300000,"expired_at":"2099-12-31","is_active":1,"max_uses_pe` |
+| `TC-API3-020` | `200` | **PASS** | `{"message":"Coupon created","id":24}` |
+| `TC-API3-021` | `500` | **FAIL** | `{"error":"SQLITE_CONSTRAINT: UNIQUE constraint failed: coupons.code"}` |
+| `TC-API3-022` | `200` | **PASS** | `{"message":"Coupon deleted"}` |
+| `TC-API3-023` | `200` | **PASS** | `{"message":"Coupon created","id":25}` |
+| `TC-API3-024` | `200` | **PASS** | `{"message":"Coupon created","id":26}` |
+| `TC-API3-025` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API3-026` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API3-027` | `403` | **PASS** | `{"error":"Forbidden"}` |
+| `TC-API3-028` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API3-029` | `200` | **FAIL** | `{"message":"Coupon created","id":27}` |
+| `TC-API3-030` | `200` | **PASS** | `{"message":"Coupon created","id":28}` |
+| `TC-API3-031` | `200` | **FAIL** | `{"message":"Coupon created","id":29}` |
+| `TC-API3-032` | `200` | **FAIL** | `{"message":"Coupon created","id":30}` |
+| `TC-API3-033` | `200` | **PASS** | `{"message":"Coupon created","id":31}` |
+| `TC-API3-034` | `200` | **PASS** | `{"message":"Coupon created","id":32}` |
+| `TC-API3-035` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API3-036` | `400` | **PASS** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>SyntaxError: Expected double-quoted ` |
+| `TC-API3-037` | `500` | **FAIL** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>TypeError: Cannot destructure proper` |
+| `TC-API3-038` | `404` | **PASS** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>Cannot PUT /api/admin/coupons</pre> ` |
+| `TC-API3-EXT-01` | `200` | **FAIL** | `{"message":"Coupon created","id":33}` |
+| `TC-API3-EXT-02` | `200` | **FAIL** | `{"message":"Coupon created","id":34}` |
+| `TC-API3-EXT-03` | `200` | **FAIL** | `{"message":"Coupon created","id":35}` |
+| `TC-API3-EXT-04` | `200` | **FAIL** | `{"message":"Coupon created","id":36}` |
+| `TC-API3-EXT-05` | `200` | **FAIL** | `{"message":"Coupon created","id":37}` |
+| `TC-API3-EXT-06` | `500` | **FAIL** | `{"error":"SQLITE_CONSTRAINT: UNIQUE constraint failed: coupons.code"}` |

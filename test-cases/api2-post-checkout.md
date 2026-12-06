@@ -109,3 +109,53 @@ Tổng hợp rà soát 37 test case: **29 VALID**, **3 INVALID**, **5 INCOMPLETE
 | `TC-API2-EXT-04` | State Transition / Replay | Gửi lại request checkout lần 2 ngay sau lần 1 mà không thêm hàng mới | <code>{"total_amount":4000000,"shipping_address":"123 Le Loi, Q1"}</code> | `400` — Lần 2 phải bị từ chối vì giỏ đã trống sau lần 1 -> Phát hiện BUG-05. | Cần kiểm tra chống trùng lặp đơn hàng (double submit / replay) khi giỏ lẽ ra đã trống sau lần 1. |
 | `TC-API2-EXT-05` | Security (SEC-02 / IDOR) | Truy xuất chi tiết đơn hàng vừa checkout (GET /api/orders/:id) không cần token | (empty) | `401` — Phải chặn bằng 401 Unauthorized (kiểm tra SEC-02 / IDOR) -> Phát hiện BUG-06. | AI chỉ kiểm tra xác thực trên chính POST /api/checkout mà bỏ qua lỗ hổng đọc lại đơn hàng vừa sinh không cần JWT. |
 | `TC-API2-EXT-06` | Security / Type Confusion | Gửi mảng JSON cho shipping_address (["hack"]) kiểm tra lỗi nội bộ 500 | <code>{"total_amount":100000,"shipping_address":["hack"]}</code> | `400` — Trả về 400 Bad Request, không để rò rỉ lỗi 500 SQLite. | AI ít thử payload kiểu Array vào tham số string khiến trình bind SQLite báo lỗi 500. |
+
+---
+
+## Bước 4: Kết quả thực thi thực tế (Newman — `localhost:3000`)
+
+| ID | HTTP Status thực tế | Kết quả | Phản hồi ghi nhận |
+| :--- | :---: | :---: | :--- |
+| `TC-API2-001` | `200` | **PASS** | `{"message":"Checkout successful","orderId":1}` |
+| `TC-API2-002` | `200` | **FAIL** | `{"id":2,"user_id":2,"total_amount":1,"status":"pending","shipping_address":"123 Le Loi, Q1, TP.HCM","created_at":"2026-12-06 14:08:56"}` |
+| `TC-API2-003` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":3}` |
+| `TC-API2-004` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":4}` |
+| `TC-API2-005` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":5}` |
+| `TC-API2-006` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":6}` |
+| `TC-API2-007` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":7}` |
+| `TC-API2-008` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":8}` |
+| `TC-API2-009` | `200` | **PASS** | `{"message":"Checkout successful","orderId":9}` |
+| `TC-API2-010` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":10}` |
+| `TC-API2-011` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":11}` |
+| `TC-API2-012` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":12}` |
+| `TC-API2-013` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":13}` |
+| `TC-API2-014` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":14}` |
+| `TC-API2-015` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":15}` |
+| `TC-API2-016` | `200` | **PASS** | `{"message":"Checkout successful","orderId":16}` |
+| `TC-API2-017` | `200` | **PASS** | `{"message":"Checkout successful","orderId":17}` |
+| `TC-API2-018` | `200` | **PASS** | `{"message":"Checkout successful","orderId":18}` |
+| `TC-API2-019` | `200` | **PASS** | `[{"id":19,"user_id":2,"total_amount":4000000,"status":"pending","shipping_address":"55 Vo Thi Sau, Q3","created_at":"2026-12-06 14:08:58"},{` |
+| `TC-API2-020` | `200` | **PASS** | `{"message":"Checkout successful","orderId":20}` |
+| `TC-API2-021` | `200` | **PASS** | `{"message":"Order canceled successfully"}` |
+| `TC-API2-022` | `200` | **PASS** | `{"message":"Checkout successful","orderId":21}` |
+| `TC-API2-023` | `200` | **PASS** | `{"message":"Checkout successful","orderId":22}` |
+| `TC-API2-024` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API2-025` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API2-026` | `403` | **PASS** | `{"error":"Forbidden"}` |
+| `TC-API2-027` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API2-028` | `200` | **PASS** | `{"message":"Checkout successful","orderId":23}` |
+| `TC-API2-029` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":24}` |
+| `TC-API2-030` | `200` | **FAIL** | `[{"id":25,"user_id":2,"total_amount":4000000,"status":"pending","shipping_address":"<script>alert('xss')</script>","created_at":"2026-12-06 ` |
+| `TC-API2-031` | `200` | **FAIL** | `[{"id":26,"user_id":2,"total_amount":4000000,"status":"pending","shipping_address":"<img src=x onerror=alert(1)>","created_at":"2026-12-06 1` |
+| `TC-API2-032` | `200` | **PASS** | `{"message":"Checkout successful","orderId":27}` |
+| `TC-API2-033` | `200` | **PASS** | `{"message":"Checkout successful","orderId":28}` |
+| `TC-API2-034` | `401` | **PASS** | `{"error":"Unauthorized"}` |
+| `TC-API2-035` | `400` | **PASS** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>SyntaxError: Expected double-quoted ` |
+| `TC-API2-036` | `500` | **FAIL** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>TypeError: Cannot destructure proper` |
+| `TC-API2-037` | `404` | **PASS** | `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>Cannot GET /api/checkout</pre> </bod` |
+| `TC-API2-EXT-01` | `200` | **FAIL** | `{"id":29,"user_id":2,"total_amount":1000,"status":"pending","shipping_address":"123 Le Loi, Q1","created_at":"2026-12-06 14:09:00"}` |
+| `TC-API2-EXT-02` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":30}` |
+| `TC-API2-EXT-03` | `200` | **FAIL** | `[{"id":5,"name":"Bàn phím cơ Keychron Q1","price":4000000,"quantity":1},{"id":5,"name":"Bàn phím cơ Keychron Q1","price":4000000,"quantity":` |
+| `TC-API2-EXT-04` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":32}` |
+| `TC-API2-EXT-05` | `200` | **FAIL** | `{"id":22,"user_id":2,"total_amount":20000000,"status":"pending","shipping_address":"99 Dien Bien Phu, Binh Thanh","created_at":"2026-12-06 1` |
+| `TC-API2-EXT-06` | `200` | **FAIL** | `{"message":"Checkout successful","orderId":33}` |
