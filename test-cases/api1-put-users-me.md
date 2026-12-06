@@ -51,3 +51,50 @@
 | `TC-API1-036` | Protocol | Gửi chuỗi JSON sai cú pháp (Malformed JSON) | Đã đăng nhập với user_token | <code>{"name": "Test", </code> | `400` | Trả về 400 Bad Request kèm JSON lỗi |
 | `TC-API1-037` | Protocol | Gửi payload dạng text/plain thay vì application/json | Đã đăng nhập với user_token | <code>name=Test</code> | `400 or 415` | Từ chối payload không phải JSON |
 | `TC-API1-038` | Protocol | Gọi sai HTTP method PATCH /api/users/me | Đã đăng nhập với user_token | <code>{"name":"Test"}</code> | `404 or 405` | Từ chối HTTP method không hỗ trợ |
+
+---
+
+## Bước 2: Rà soát và hiệu chỉnh (Human Audit)
+
+Tổng hợp rà soát 38 test case: **30 VALID**, **3 INVALID**, **5 INCOMPLETE**. Các trường hợp sai lệch hoặc còn thiếu đã được chỉnh lại theo `README.md` và hành vi đặc tả.
+
+| ID | Đánh giá | Lý do rà soát & Chỉnh sửa | Kỳ vọng sau hiệu chỉnh |
+| :--- | :---: | :--- | :--- |
+| `TC-API1-001` | **VALID** | Đúng phân hoạch hợp lệ cho cả 3 trường và đúng ngữ nghĩa endpoint trong đặc tả. | `200` — Trả về 200 OK kèm {"message": "Profile updated"}. |
+| `TC-API1-002` | **VALID** | Cần thiết cho dữ liệu người Việt theo bối cảnh EShop. | `200` — Trả về 200 OK và lưu đúng chuỗi UTF-8 khi đọc lại. |
+| `TC-API1-003` | **VALID** | Kiểm tra đúng biên dưới hợp lệ của name. | `200` — Trả về 200 OK. |
+| `TC-API1-004` | **VALID** | Kiểm tra đúng biên trên phổ biến của trường chuỗi 255 ký tự. | `200` — Trả về 200 OK. |
+| `TC-API1-005` | **VALID** | Kiểm tra vượt biên trên của name (256 ký tự) cần bị chặn để tránh phình DB. | `400` — Trả về 400 Bad Request (kiểm tra hệ thống có chặn hay không). |
+| `TC-API1-006` | **VALID** | Họ tên không được phép rỗng khi cập nhật hồ sơ. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-007` | **VALID** | Chuỗi toàn khoảng trắng cần bị từ chối sau khi trim. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-008` | **VALID** | Giá trị null không hợp lệ cho trường name bắt buộc. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-009` | **INVALID** | Sai với FR-04 trong README.md: số điện thoại hợp lệ phải bắt đầu bằng số 0 và dài 10–11 chữ số, không chấp nhận +84. | `400` — Trả về 400 Bad Request do sai định dạng FR-04. |
+| `TC-API1-010` | **INCOMPLETE** | AI chọn 8 chữ số thay vì giá trị biên sát 9 chữ số ngay dưới ngưỡng 10 chữ số của FR-04. Đã chỉnh payload về 9 chữ số (091234567). | `400` — Trả về 400 Bad Request với phone 9 chữ số. |
+| `TC-API1-011` | **INCOMPLETE** | AI chọn 15 chữ số quá xa biên 11 chữ số của FR-04; thiếu biên sát 12 chữ số. Đã chỉnh payload thành 12 chữ số (091234567890). | `400` — Trả về 400 Bad Request với phone 12 chữ số. |
+| `TC-API1-012` | **VALID** | Kiểm tra phân hoạch không hợp lệ chứa ký tự chữ cho trường số điện thoại. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-013` | **VALID** | Địa chỉ giao hàng rỗng cần được kiểm tra validation. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-014` | **VALID** | Đảm bảo không cho ghi đè null vào địa chỉ. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-015` | **VALID** | Kiểm tra giới hạn độ dài đầu vào lớn cho shipping_address. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-016` | **VALID** | Body rỗng không có dữ liệu cập nhật phải bị từ chối thay vì ghi đè null lên các cột. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-017` | **VALID** | Kiểm chứng trạng thái sau khi xác thực thành công. | `200` — Trả về 200 OK sau khi đăng nhập. |
+| `TC-API1-018` | **INCOMPLETE** | AI chỉ kiểm tra HTTP 200 ở PUT mà không gọi GET /api/users/me để kiểm tra dữ liệu đã lưu đúng trong CSDL. | `200` — PUT trả về 200 và GET /api/users/me ngay sau đó phải khớp 3 trường vừa gửi. |
+| `TC-API1-019` | **INCOMPLETE** | Thiếu bước gọi lại GET /api/users/me để xác nhận dữ liệu cũ đã bị ghi đè. | `200` — PUT 200 và GET /api/users/me trả về giá trị V2. |
+| `TC-API1-020` | **INCOMPLETE** | AI không kiểm chứng lại bằng GET /api/users/me xem các trường bỏ qua có bị ghi đè null hay không. | `200` — name đổi thành 'Partial Name', phone & shipping_address không bị mất (không thành null). |
+| `TC-API1-021` | **VALID** | Đồng thời kiểm tra biên 11 chữ số bắt đầu bằng 0 theo FR-04. | `200` — Cập nhật phone 11 chữ số thành công. |
+| `TC-API1-022` | **VALID** | Phản ánh đúng tính chất idempotent của phương thức PUT. | `200` — Trả về 200 OK và giữ nguyên trạng thái. |
+| `TC-API1-023` | **VALID** | Hợp lệ cho chuyển đổi trạng thái tuần tự. | `200` — Trả về 200 OK. |
+| `TC-API1-024` | **VALID** | Kiểm tra luồng liên hoàn từ đăng ký đến cập nhật hồ sơ. | `200` — Trả về 200 OK. |
+| `TC-API1-025` | **VALID** | Khớp yêu cầu SEC-02. | `401` — Trả về 401 Unauthorized. |
+| `TC-API1-026` | **VALID** | Khớp logic tách token theo khoảng trắng trong middleware xác thực. | `401` — Trả về 401 Unauthorized. |
+| `TC-API1-027` | **INVALID** | SUT xử lý lỗi jwt.verify bằng mã 403 Forbidden thay vì 401 Unauthorized. | `403` — Trả về 403 Forbidden ({"error": "Forbidden"}). |
+| `TC-API1-028` | **VALID** | Chuỗi rỗng sau Bearer phải bị từ chối ở tầng xác thực. | `401` — Trả về 401 Unauthorized. |
+| `TC-API1-029` | **VALID** | Kiểm tra SEC-05 parameterized query chống phá hoại bảng users. | `200 or 400` — Không trả về 500, dữ liệu được bind an toàn hoặc từ chối 400. |
+| `TC-API1-030` | **VALID** | Phone chứa payload SQLi vừa sai định dạng FR-04 vừa kiểm tra SEC-05. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-031` | **VALID** | Kiểm tra khả năng lọc hoặc encode chuỗi XSS ở backend theo SEC-04. | `400` — Từ chối 400 hoặc sanitize chuỗi <script>. |
+| `TC-API1-032` | **VALID** | Kiểm tra vector XSS qua sự kiện HTML attribute. | `400` — Từ chối 400 hoặc sanitize thuộc tính onerror. |
+| `TC-API1-033` | **VALID** | Chuẩn giao thức REST JSON. | `200` — Status 200 và Content-Type chứa application/json. |
+| `TC-API1-034` | **INVALID** | AI tự suy diễn cấu trúc REST trả về toàn bộ object user do api_specification.md không ghi mẫu phản hồi. Thực tế endpoint trả về {"message": "Profile updated"}. | `200` — Response JSON khớp schema {"type": "object", "required": ["message"], "properties": {"message": {"type": "string"}}}. |
+| `TC-API1-035` | **VALID** | Kiểm tra cấu trúc schema phản hồi lỗi chuẩn. | `401` — Status 401 và JSON khớp schema {"error": string}. |
+| `TC-API1-036` | **VALID** | body-parser phải bắt lỗi cú pháp JSON và trả về 400. | `400` — Trả về 400 Bad Request. |
+| `TC-API1-037` | **VALID** | Kiểm tra xử lý sai Content-Type header. | `400 or 415` — Không xử lý thành công (trả về 400 hoặc 415). |
+| `TC-API1-038` | **VALID** | Endpoint chỉ định nghĩa PUT và GET. | `404 or 405` — Trả về 404 hoặc 405. |
