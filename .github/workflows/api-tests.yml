@@ -46,9 +46,8 @@ jobs:
           mkdir -p newman-reports
           newman run postman/EShop_CI_Pipeline_20120397.postman_collection.json \
             -e postman/EShop_Local.postman_environment.json \
-            -d postman/data/bva_test_data.csv \
             --env-var "base_url=http://127.0.0.1:3000" \
-            --env-var "enforce_rbac_bug_gate=false" \
+            --env-var "enforce_rbac_bug_gate=true" \
             -r cli,htmlextra \
             --reporter-htmlextra-export newman-reports/ci-newman-report.html
 
